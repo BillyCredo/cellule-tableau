@@ -1,13 +1,13 @@
 // =============================================================================
 // Service worker du tableau de bord (GitHub Pages, sous-dossier /cellule-tableau/) :
-//  - rend le site installable sur le téléphone (« Ajouter à l'écran d'accueil ») ;
-//  - garde une copie de la coquille (HTML/CSS/JS) pour s'ouvrir même avec un réseau faible ;
-//  - affiche la notification envoyée par la chaîne quotidienne (scripts/notifier.mjs).
-// Les données (api.github.com, autre adresse) ne passent JAMAIS par ce cache.
+//  - rend le site installable sur le tÃ©lÃ©phone (Â« Ajouter Ã  l'Ã©cran d'accueil Â») ;
+//  - garde une copie de la coquille (HTML/CSS/JS) pour s'ouvrir mÃªme avec un rÃ©seau faible ;
+//  - affiche la notification envoyÃ©e par la chaÃ®ne quotidienne (scripts/notifier.mjs).
+// Les donnÃ©es (api.github.com, autre adresse) ne passent JAMAIS par ce cache.
 // Tous les chemins sont RELATIFS : le site vit dans un sous-dossier de billycredo.github.io.
 // =============================================================================
 
-const CACHE = "cellule-v5";
+const CACHE = "cellule-v7";
 const COQUILLE = ["./", "index.html", "style.css", "config.js", "github.js", "app.js", "crm.js", "comen.js", "historique.js", "parametres.js", "manifest.webmanifest", "icone-192.png"];
 const PORTEE = new URL("./", self.location).href; // https://billycredo.github.io/cellule-tableau/
 
@@ -23,7 +23,7 @@ self.addEventListener("activate", (e) => {
   );
 });
 
-// Réseau d'abord (toujours la dernière version), copie locale si le réseau échoue.
+// RÃ©seau d'abord (toujours la derniÃ¨re version), copie locale si le rÃ©seau Ã©choue.
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || !url.href.startsWith(PORTEE)) return;
@@ -38,19 +38,19 @@ self.addEventListener("fetch", (e) => {
   );
 });
 
-// Notification « travail du jour prêt ». L'envoi se fait sans contenu chiffré :
-// le texte est donc fixé ici.
-// - tag propre à chaque jour : la notification d'aujourd'hui n'écrase jamais en silence celle
-//   d'hier restée non lue (et deux envois le même jour n'en font qu'une) ;
-// - renotify + vibrate : le téléphone sonne/vibre même si une notification du même jour existe ;
-// - requireInteraction: false : comportement normal d'Android (pas de bannière bloquée).
+// Notification Â« travail du jour prÃªt Â». L'envoi se fait sans contenu chiffrÃ© :
+// le texte est donc fixÃ© ici.
+// - tag propre Ã  chaque jour : la notification d'aujourd'hui n'Ã©crase jamais en silence celle
+//   d'hier restÃ©e non lue (et deux envois le mÃªme jour n'en font qu'une) ;
+// - renotify + vibrate : le tÃ©lÃ©phone sonne/vibre mÃªme si une notification du mÃªme jour existe ;
+// - requireInteraction: false : comportement normal d'Android (pas de banniÃ¨re bloquÃ©e).
 self.addEventListener("push", (e) => {
   let donnees = {};
   try { donnees = e.data ? e.data.json() : {}; } catch { /* push sans contenu */ }
-  const jour = new Date(Date.now() + 3600e3).toISOString().slice(0, 10); // date du Bénin (UTC+1)
+  const jour = new Date(Date.now() + 3600e3).toISOString().slice(0, 10); // date du BÃ©nin (UTC+1)
   e.waitUntil(
     self.registration.showNotification(donnees.titre || "La Cellule Structure", {
-      body: donnees.texte || "Le travail du jour est prêt : post et prospects à valider.",
+      body: donnees.texte || "Le travail du jour est prÃªt : post et prospects Ã  valider.",
       icon: "icone-192.png",
       badge: "icone-192.png",
       tag: `travail-du-jour-${jour}`,
@@ -63,7 +63,7 @@ self.addEventListener("push", (e) => {
   );
 });
 
-// Clic sur la notification : ouvre (ou ramène au premier plan) le tableau de bord.
+// Clic sur la notification : ouvre (ou ramÃ¨ne au premier plan) le tableau de bord.
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   e.waitUntil(

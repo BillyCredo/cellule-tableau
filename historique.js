@@ -55,7 +55,7 @@ function chargerHistorique(forcer = false) {
         el("span", { class: "jour-date" }, dateLisible(j.date)),
         badge,
         el("span", { class: "meta" }, ` ${j.nb_prospects} prospect(s)${j.erreurs.length ? ` · ${j.erreurs.length} erreur(s)` : ""}`)),
-      j.sujet ? el("p", { class: "sujet" }, `Angle : ${j.sujet}`) : null,
+      j.sujet || j.type_post ? el("p", { class: "sujet" }, [j.type_post, j.sujet ? `Angle : ${j.sujet}` : ""].filter(Boolean).join(" — ")) : null,
       texteProgramme && texteProgramme !== j.post
         ? el("div", {}, el("p", { class: "meta" }, "Texte programmé dans Buffer (modifié avant validation) :"), el("div", { class: "prospect-message" }, texteProgramme))
         : null,

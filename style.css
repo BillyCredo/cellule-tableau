@@ -299,3 +299,11 @@ select { width: auto; min-width: 180px; cursor: pointer; }
 .connexion-carte details ol { padding-left: 18px; margin: 6px 0 0; }
 .connexion-carte details li { margin-bottom: 4px; }
 code { font-size: .85em; background: var(--accent-clair); padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+
+/* Candidats « à vérifier » (abonnés non visibles) */
+.a-verifier { margin-top: 1.4rem; padding-top: 1rem; border-top: 1px dashed var(--gris); }
+.a-verifier h3 { margin: 0; font-size: 1rem; }
+.a-verifier-fiche { border-left: 3px dashed var(--alerte); }
+.a-verifier-fiche .extrait { white-space: pre-wrap; font-size: .85rem; color: var(--gris); }
+.statut.ok { background: var(--ok-clair); color: var(--ok); }
+.statut.ecarte { background: #eeeeee; color: var(--gris); }

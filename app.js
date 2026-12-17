@@ -120,6 +120,7 @@ function appliquerTableau(t) {
     notifications: t.notifications || null,
     historique: t.historique || [],
     comen_manuels: t.comen_manuels || [],
+    a_verifier: t.a_verifier || (t.jour?.a_verifier || []).map((p) => ({ ...p, cle: p.url_profil || p.url_linkedin || "", decision: null })),
     parametres: t.parametres || {},
     genere_le: t.genere_le || null,
     absent: Boolean(t.absent),
@@ -166,6 +167,23 @@ function appliquerLocalement(a) {
     Object.assign(f, a.champs);
   } else if (a.type === "crm_supprimer" && etat.crm) {
     etat.crm.prospects = etat.crm.prospects.filter((p) => p.cle !== a.cle);
+    const v = etat.a_verifier?.find((x) => x.cle === a.cle);
+    if (v) v.decision = "ecarte";
+  } else if (a.type === "a_verifier_retenir") {
+    const v = etat.a_verifier?.find((x) => x.cle === a.cle);
+    if (v) {
+      v.decision = "retenu";
+      // Il apparaît tout de suite dans l'onglet Prospects (la vraie fiche arrive avec GitHub).
+      if (etat.crm && !etat.crm.prospects.some((p) => p.cle === a.cle)) {
+        const abonnes = a.abonnes || null;
+        etat.crm.prospects.unshift({
+          ...v, statut: "À contacter", notes: "", email: "", actions: [], message: "",
+          date_decouverte: etat.jour?.date || "",
+          criteres: { ...v.criteres, abonnes },
+          audience: abonnes ? `~${Number(abonnes).toLocaleString("fr-FR")} abonnés (vu par toi)` : "abonnés vérifiés par toi",
+        });
+      }
+    }
   } else if (a.type === "comen_retirer") {
     etat.comen_manuels = etat.comen_manuels.filter((c) => c.id !== a.id);
   } else if (a.type === "abonnement_retirer" && etat.notifications?.appareils) {
@@ -286,6 +304,7 @@ function afficherTout() {
   afficherEtat();
   afficherPost();
   afficherProspects();
+  afficherAVerifier();
   afficherComen();
   afficherComenManuels();
   afficherVeille();
@@ -343,10 +362,17 @@ function afficherPost() {
   const zone = $("texte-post");
   const brouillon = stockageLocal.lire(cleBrouillon());
   zone.value = brouillon ?? jour.post?.texte ?? "";
-  zone.placeholder = jour.post ? "" : "Pas de post aujourd'hui (voir l'état ci-dessus).";
+  const ligne = jour.ligne_editoriale;
+  zone.placeholder = jour.post
+    ? ""
+    : ligne && !ligne.publier
+      ? `Pas de post le ${ligne.jour_semaine} : la grille éditoriale publie le lundi (Diagnostic), le mardi (Preuve / Histoire), le jeudi (Angle contre-intuitif) et le samedi (Cadre / Système).`
+      : "Pas de post aujourd'hui (voir l'état ci-dessus).";
   majCompteur();
 
-  $("sujet").textContent = jour.sujet ? `Angle : ${jour.sujet.angle}` : "";
+  // Type du jour (grille éditoriale) + angle d'Écho
+  const typeJour = ligne?.type ? `${ligne.jour_semaine.charAt(0).toUpperCase()}${ligne.jour_semaine.slice(1)} · ${ligne.libelle}` : "";
+  $("sujet").textContent = [typeJour, jour.sujet ? `Angle : ${jour.sujet.angle}` : ""].filter(Boolean).join(" — ");
 
   const badge = $("badge-post");
   const valide = postValideDuJour();
@@ -592,6 +618,56 @@ function afficherProspects() {
         !estMaps && p.source && p.source !== cle ? lien(p.source, "Source") : null,
         estContacte && statut !== "Message envoyé" ? el("span", { class: `statut ${classeStatut(statut)}` }, statut) : null,
         el("label", {}, caseContacte, "Contacté"))));
+  }
+}
+
+/**
+ * Candidats « à vérifier » : tout est rempli sauf le nombre d'abonnés, que Scout n'a pas pu lire
+ * (même sur le profil). Crédo ouvre le profil puis décide : « Retenir » (→ CRM) ou « Écarter ».
+ */
+function afficherAVerifier() {
+  const liste = etat.a_verifier || [];
+  const zone = $("a-verifier");
+  zone.replaceChildren();
+  $("zone-a-verifier").hidden = !liste.length;
+  const restants = liste.filter((p) => !p.decision).length;
+  $("badge-a-verifier").textContent = liste.length ? `${restants} à décider` : "";
+
+  for (const p of liste) {
+    const post = p.post_source || {};
+    const actions = el("div", { class: "prospect-actions" },
+      lien(p.cle, "Ouvrir le profil LinkedIn"),
+      post.url ? lien(post.url, "Voir le post") : null);
+    if (p.decision) {
+      actions.append(el("span", { class: `statut ${p.decision === "retenu" ? "ok" : "ecarte"}` },
+        p.decision === "retenu" ? "✓ Retenu (onglet Prospects)" : "Écarté"));
+    } else {
+      const retenir = el("button", { class: "bouton petit principal" }, "Retenir");
+      retenir.addEventListener("click", () => {
+        const saisie = prompt(`Nombre d'abonnés vu sur le profil de ${p.nom} (facultatif) :`, "");
+        if (saisie === null) return; // annulé
+        const nombre = parseInt(saisie.replace(/[^\d]/g, ""), 10);
+        if (nombre && nombre < 800 && !confirm(`${nombre} abonnés : c'est sous le seuil de 800. Le retenir quand même ?`)) return;
+        enregistrer({ type: "a_verifier_retenir", cle: p.cle, abonnes: nombre || null });
+        afficherAVerifier();
+        afficherCrm();
+      });
+      const ecarter = el("button", { class: "bouton petit" }, "Écarter");
+      ecarter.addEventListener("click", () => {
+        enregistrer({ type: "crm_supprimer", cle: p.cle, nom: p.nom });
+        afficherAVerifier();
+      });
+      actions.append(retenir, ecarter);
+    }
+    zone.append(el("article", { class: `prospect a-verifier-fiche${p.decision ? " contacte" : ""}` },
+      el("div", { class: "prospect-entete" },
+        el("span", { class: "prospect-nom" }, p.nom),
+        el("span", { class: "canal linkedin" }, "LinkedIn"),
+        el("span", { class: "prospect-secteur" }, p.secteur || "")),
+      blocCriteres({ criteres: { ...p.criteres, abonnes: null } }),
+      el("p", { class: "meta" }, `Abonnés : non visibles — ${p.recherche_abonnes || "recherche complémentaire sans résultat"}.`),
+      post.texte ? el("details", {}, el("summary", {}, "Extrait du post"), el("p", { class: "extrait" }, post.texte.slice(0, 600))) : null,
+      actions));
   }
 }
 
