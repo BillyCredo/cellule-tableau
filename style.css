@@ -1,0 +1,301 @@
+/* =============================================================================
+   La Cellule Structure — tableau de bord
+   CSS pur, sobre : encre sur papier, un seul accent.
+   ============================================================================= */
+
+:root {
+  --papier: #f6f4ef;
+  --carte: #ffffff;
+  --encre: #1b1d22;
+  --gris: #6b6f78;
+  --trait: #e3e0d8;
+  --accent: #1f4e79;
+  --accent-clair: #e8eef5;
+  --ok: #2e7d4f;
+  --ok-clair: #e7f3ec;
+  --alerte: #9a6700;
+  --alerte-clair: #fff6e0;
+  --erreur: #b3261e;
+  --erreur-clair: #fdecea;
+  --rayon: 10px;
+  --police: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; } /* l'attribut hidden l'emporte toujours sur display */
+
+body {
+  margin: 0;
+  background: var(--papier);
+  color: var(--encre);
+  font: 15px/1.55 var(--police);
+}
+
+h1, h2 { margin: 0; line-height: 1.2; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.1rem; }
+h2.inline { display: inline; }
+a { color: var(--accent); }
+
+.surtitre {
+  margin: 0 0 4px;
+  font-size: .75rem;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--gris);
+}
+
+/* --- Connexion ------------------------------------------------------------ */
+.connexion { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.connexion-carte { width: 100%; max-width: 360px; display: grid; gap: 10px; }
+.connexion-carte h1 { margin-bottom: 10px; }
+
+/* --- Mise en page --------------------------------------------------------- */
+#ecran-tableau { max-width: 1200px; margin: 0 auto; padding: 24px 20px 40px; }
+
+.entete {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.entete-actions { display: flex; gap: 8px; }
+
+.grille { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; margin-bottom: 20px; }
+@media (max-width: 900px) { .grille { grid-template-columns: 1fr; } }
+
+.carte {
+  background: var(--carte);
+  border: 1px solid var(--trait);
+  border-radius: var(--rayon);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.grille .carte { margin-bottom: 0; }
+.carte-entete { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+
+.pied { color: var(--gris); font-size: .8rem; text-align: center; margin-top: 10px; }
+
+/* --- Formulaires et boutons ----------------------------------------------- */
+label { font-size: .85rem; color: var(--gris); }
+input[type="password"], input[type="url"], textarea {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--trait);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+}
+textarea { resize: vertical; line-height: 1.6; }
+textarea[readonly] { background: #fbfaf7; }
+textarea.edition { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-clair); background: #fff; }
+input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.bouton {
+  font: inherit; font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--trait);
+  background: #fff;
+  color: var(--encre);
+  cursor: pointer;
+}
+.bouton:hover { border-color: var(--gris); }
+.bouton:disabled { opacity: .5; cursor: not-allowed; }
+.bouton.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bouton.principal:hover { filter: brightness(1.1); }
+.bouton.discret { background: transparent; }
+.bouton.petit { padding: 5px 10px; font-size: .85rem; }
+
+.actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+
+.aide { color: var(--gris); font-size: .85rem; margin: 6px 0; }
+.compteur { text-align: right; color: var(--gris); font-size: .8rem; margin: 4px 0 0; }
+.compteur.trop { color: var(--erreur); font-weight: 600; }
+.sujet { color: var(--gris); font-size: .9rem; margin: 0 0 10px; }
+
+.badge {
+  font-size: .75rem; font-weight: 600;
+  padding: 3px 9px; border-radius: 99px;
+  background: var(--accent-clair); color: var(--accent);
+  white-space: nowrap;
+}
+.badge.ok { background: var(--ok-clair); color: var(--ok); }
+.badge.alerte { background: var(--alerte-clair); color: var(--alerte); }
+
+.media { margin-top: 12px; border-top: 1px solid var(--trait); padding-top: 10px; }
+.media summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+.media > *:not(summary) { margin-top: 8px; }
+.choix-type { display: flex; gap: 16px; }
+
+/* Post du jour : texte + image d'accroche (Trait) côte à côte */
+.post-corps { display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start; }
+.post-corps:has(.image-post:not([hidden])) { grid-template-columns: 1fr 200px; }
+.image-post { margin: 0; }
+.image-post img { display: block; width: 100%; aspect-ratio: 1080 / 1350; object-fit: cover; border: 1px solid var(--trait); border-radius: 8px; background: #F7F4EE; }
+.image-post figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: .85rem; }
+.image-post.desactivee img { opacity: .35; }
+@media (max-width: 600px) {
+  .post-corps:has(.image-post:not([hidden])) { grid-template-columns: 1fr; }
+  .image-post { max-width: 260px; }
+}
+
+/* --- Messages d'état ------------------------------------------------------ */
+.etat { display: grid; gap: 8px; margin-bottom: 20px; }
+.etat-ligne {
+  border-radius: 8px; padding: 10px 14px; font-size: .9rem;
+  border-left: 4px solid;
+}
+.etat-ligne.erreur { background: var(--erreur-clair); border-color: var(--erreur); }
+.etat-ligne.avertissement { background: var(--alerte-clair); border-color: var(--alerte); }
+.etat-ligne.ok { background: var(--ok-clair); border-color: var(--ok); }
+.etat-ligne strong { text-transform: capitalize; }
+.liste-abonnements { margin: 6px 0 0; padding-left: 18px; font-size: 0.9em; }
+.liste-abonnements strong { text-transform: none; }
+.etat-ligne small { display: block; color: var(--gris); margin-top: 4px; word-break: break-word; }
+
+.message-erreur { color: var(--erreur); font-size: .9rem; margin: 0; }
+.retour { border-radius: 8px; padding: 10px 14px; font-size: .9rem; }
+.retour.ok { background: var(--ok-clair); color: var(--ok); }
+.retour.erreur { background: var(--erreur-clair); color: var(--erreur); }
+.retour.attente { background: var(--accent-clair); color: var(--accent); }
+
+/* --- Prospects ------------------------------------------------------------ */
+.prospect { border-top: 1px solid var(--trait); padding: 14px 0; }
+.prospect:first-child { border-top: 0; padding-top: 4px; }
+.prospect.contacte { opacity: .55; }
+.prospect-entete { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.prospect-nom { font-weight: 700; }
+.prospect-secteur { color: var(--gris); font-size: .85rem; }
+.canal { font-size: .7rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-clair); color: var(--accent); }
+.canal.maps { background: var(--ok-clair); color: var(--ok); }
+.prospect-signal { font-size: .88rem; margin: 6px 0; }
+.prospect-message {
+  white-space: pre-wrap; background: #fbfaf7;
+  border: 1px solid var(--trait); border-radius: 8px;
+  padding: 10px 12px; font-size: .9rem; margin: 8px 0;
+}
+.prospect-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.prospect-actions label { display: flex; gap: 6px; align-items: center; color: var(--encre); margin-left: auto; cursor: pointer; }
+.douteux { color: var(--alerte); font-size: .8rem; font-weight: 600; }
+
+/* --- Lame, veille, bilan -------------------------------------------------- */
+.lame { margin-top: 16px; font-size: .88rem; }
+.lame ul, #bilan ul { margin: 6px 0; padding-left: 20px; }
+.info { border-top: 1px solid var(--trait); padding: 12px 0; }
+.info:first-child { border-top: 0; }
+.info h3 { font-size: 1rem; margin: 0 0 4px; }
+.info .action { background: var(--accent-clair); border-radius: 8px; padding: 8px 12px; margin-top: 6px; font-size: .9rem; }
+.meta { color: var(--gris); font-size: .8rem; }
+details > summary { cursor: pointer; }
+.chiffres { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
+.chiffre { background: var(--papier); border-radius: 8px; padding: 8px 14px; }
+.chiffre b { display: block; font-size: 1.3rem; }
+.chiffre span { font-size: .8rem; color: var(--gris); }
+.vide { color: var(--gris); font-style: italic; }
+
+/* --- Onglets ---------------------------------------------------------------- */
+.onglets {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; gap: 4px; overflow-x: auto;
+  background: var(--papier); border-bottom: 1px solid var(--trait);
+  margin: 0 -4px 20px; padding: 6px 4px 0;
+}
+.onglet {
+  font: inherit; font-weight: 600; white-space: nowrap;
+  border: 0; border-bottom: 3px solid transparent; background: none;
+  color: var(--gris); padding: 10px 14px; cursor: pointer;
+}
+.onglet[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.onglet:hover { color: var(--encre); }
+.pastille {
+  display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px;
+  border-radius: 99px; background: var(--accent); color: #fff;
+  font-size: .72rem; line-height: 20px; text-align: center;
+}
+.lien-bouton { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+/* --- Champs ----------------------------------------------------------------- */
+input[type="text"], input[type="email"], input[type="search"], select {
+  width: 100%; font: inherit; color: inherit;
+  border: 1px solid var(--trait); border-radius: 8px;
+  padding: 9px 12px; background: #fff;
+}
+select { width: auto; min-width: 180px; cursor: pointer; }
+.etiquette { display: block; font-size: .82rem; font-weight: 600; color: var(--gris); margin: 12px 0 4px; }
+.enregistre { font-weight: 400; color: var(--ok); margin-left: 6px; }
+.parametres form > label { display: block; margin-top: 14px; }
+
+/* --- Mini-CRM --------------------------------------------------------------- */
+.crm-outils { margin: 10px 0; }
+.filtres { display: flex; flex-wrap: wrap; gap: 6px; }
+.filtre {
+  font: inherit; font-size: .82rem; cursor: pointer;
+  border: 1px solid var(--trait); background: #fff; color: var(--encre);
+  border-radius: 99px; padding: 4px 12px;
+}
+.filtre.actif { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fiche { border-left: 5px solid var(--trait); }
+.fiche .prospect-secteur { margin: 2px 0 0; }
+.fiche.statut-a-contacter { border-left-color: var(--accent); }
+.fiche.statut-envoye, .fiche.statut-relance { border-left-color: var(--alerte); }
+.fiche.statut-repondu { border-left-color: #6a4fb3; }
+.fiche.statut-client { border-left-color: var(--ok); }
+.fiche.statut-sans-reponse { border-left-color: var(--gris); opacity: .85; }
+.ligne-statut { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.ligne-statut label { font-weight: 600; color: var(--encre); }
+.statut { font-size: .75rem; font-weight: 600; padding: 2px 9px; border-radius: 99px; background: var(--accent-clair); color: var(--accent); }
+.statut.repondu { background: #efeaf8; color: #6a4fb3; }
+.statut.client { background: var(--ok-clair); color: var(--ok); }
+.statut.relance, .statut.envoye { background: var(--alerte-clair); color: var(--alerte); }
+.statut.sans-reponse { background: #eeeeee; color: var(--gris); }
+.prospect-actions.bas { margin-top: 14px; }
+.prospect-actions .espace { flex: 1; }
+.bouton.danger { color: var(--erreur); }
+.bouton.danger:hover { border-color: var(--erreur); }
+.relance { margin-top: 10px; padding: 12px; background: var(--accent-clair); border-radius: 8px; }
+.actions-passees { list-style: none; padding: 0; margin: 10px 0 0; }
+.actions-passees:empty { display: none; }
+
+/* --- Historique ------------------------------------------------------------- */
+.jour { border-top: 1px solid var(--trait); padding: 10px 0; }
+.jour:first-of-type { border-top: 0; }
+.jour summary { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.jour-date { font-weight: 700; text-transform: capitalize; }
+
+@media (max-width: 600px) {
+  #ecran-tableau { padding: 16px 12px 32px; }
+  .carte { padding: 16px; }
+  h1 { font-size: 1.3rem; }
+  .onglets { gap: 0; }
+  .onglet { flex: 1 1 auto; padding: 10px 4px; font-size: .84rem; }
+  .pastille { margin-left: 2px; padding: 0 5px; min-width: 18px; line-height: 18px; }
+  select { width: 100%; }
+}
+
+/* --- Critères stricts de Scout (cités pour chaque prospect) --- */
+.criteres { list-style: none; margin: 6px 0 8px; padding: 8px 12px; background: var(--papier); border-radius: 8px; font-size: .84rem; display: grid; gap: 3px; }
+.criteres li strong { color: var(--gris); font-weight: 600; }
+
+/* --- Comen : commentaires LinkedIn prêts à coller --- */
+.commentaire { border-top: 1px solid var(--trait); padding: 14px 0; }
+.commentaire.poste { opacity: .55; }
+.commentaire-point { font-size: .84rem; color: var(--gris); margin: 6px 0; font-style: italic; }
+.commentaire-texte { background: var(--accent-clair); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; margin: 6px 0 8px; }
+.canal.prospect-du-jour { background: var(--alerte-clair); color: var(--alerte); }
+.canal.manuel { background: #eeeeee; color: var(--gris); }
+.form-comen { display: grid; gap: 6px; margin-top: 8px; }
+.form-comen textarea, .form-comen input { width: 100%; }
+
+/* --- Enregistrement des clics sur GitHub (bandeau en bas de l'écran) ------- */
+.indicateur {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 24px)); margin: 0; padding: 10px 16px;
+  border-radius: 999px; font-size: .88rem; box-shadow: 0 4px 16px rgba(0, 0, 0, .12);
+  cursor: pointer; z-index: 10; text-align: center;
+}
+.indicateur.attente { background: var(--accent-clair); color: var(--accent); }
+.indicateur.ok { background: var(--ok-clair); color: var(--ok); }
+.indicateur.erreur { background: var(--erreur-clair); color: var(--erreur); border-radius: var(--rayon); }
+.connexion-carte details ol { padding-left: 18px; margin: 6px 0 0; }
+.connexion-carte details li { margin-bottom: 4px; }
+code { font-size: .85em; background: var(--accent-clair); padding: 1px 5px; border-radius: 4px; word-break: break-all; }

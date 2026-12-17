@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <!-- Sécurité : seuls les scripts de ce site s'exécutent, et la page ne parle qu'à GitHub
+       (données) et à Cloudinary (envoi de vidéo facultatif). Un texte piégé trouvé sur le web
+       ne peut donc ni lancer de code ni envoyer le jeton ailleurs. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.cloudinary.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'">
+  <title>La Cellule Structure</title>
+  <!-- Application installable (PWA) : raccourci sur l'écran d'accueil + notifications -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#1f4e79">
+  <link rel="icon" href="icone-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cellule">
+  <link rel="stylesheet" href="style.css">
+  <!-- Un fichier par onglet ; « defer » : exécutés dans l'ordre, après la lecture de la page. -->
+  <script src="config.js" defer></script>
+  <script src="github.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="crm.js" defer></script>
+  <script src="comen.js" defer></script>
+  <script src="historique.js" defer></script>
+  <script src="parametres.js" defer></script>
+</head>
+<body>
+
+  <!-- Écran de connexion -->
+  <main id="ecran-connexion" class="connexion">
+    <form id="form-connexion" class="carte connexion-carte">
+      <p class="surtitre">La Cellule Structure</p>
+      <h1>Tableau de bord</h1>
+      <label for="jeton">Jeton GitHub</label>
+      <input id="jeton" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required autofocus>
+      <button type="submit" class="bouton principal">Entrer</button>
+      <p id="erreur-connexion" class="message-erreur" hidden></p>
+      <p class="aide">À coller une seule fois par appareil : il reste ensuite enregistré dans ce navigateur (jusqu'à « Se déconnecter »).</p>
+      <details class="aide">
+        <summary>Créer mon jeton (2 minutes)</summary>
+        <ol>
+          <li>Sur github.com : photo de profil → Settings → Developer settings → Personal access tokens → <strong>Fine-grained tokens</strong> → Generate new token.</li>
+          <li>Nom : « Tableau de bord Cellule ». Expiration : 1 an (note la date).</li>
+          <li>Repository access : <strong>Only select repositories</strong> → cellule-structure.</li>
+          <li>Permissions → Repository permissions : <strong>Actions : Read and write</strong>, <strong>Contents : Read-only</strong>. Rien d'autre.</li>
+          <li>Generate token, copie-le (il commence par github_pat_) et colle-le ici.</li>
+        </ol>
+      </details>
+    </form>
+  </main>
+
+  <!-- Tableau de bord -->
+  <div id="ecran-tableau" hidden>
+    <header class="entete">
+      <div>
+        <p class="surtitre">La Cellule Structure</p>
+        <h1 id="titre-date">—</h1>
+      </div>
+      <div class="entete-actions">
+        <button id="bouton-notifications" class="bouton discret" hidden>Activer les notifications</button>
+        <button id="bouton-reinit-notifications" class="bouton discret" hidden title="Supprime l'abonnement de cet appareil et en crée un neuf">Réinitialiser les notifications</button>
+        <button id="bouton-deconnexion" class="bouton discret">Se déconnecter</button>
+      </div>
+    </header>
+
+    <!-- Onglets : tout est chargé une fois, on passe de l'un à l'autre sans recharger la page -->
+    <nav class="onglets" role="tablist" aria-label="Sections du tableau de bord">
+      <button class="onglet" role="tab" data-onglet="aujourdhui" aria-selected="true">Aujourd'hui</button>
+      <button class="onglet" role="tab" data-onglet="prospects" aria-selected="false">Prospects <span id="badge-onglet-prospects" class="pastille" hidden></span></button>
+      <button class="onglet" role="tab" data-onglet="historique" aria-selected="false">Historique</button>
+      <button class="onglet" role="tab" data-onglet="parametres" aria-selected="false">Paramètres</button>
+    </nav>
+
+    <!-- ===================== ONGLET AUJOURD'HUI ===================== -->
+    <section id="onglet-aujourdhui" class="panneau" role="tabpanel">
+      <!-- État de la chaîne : erreurs et quotas toujours visibles -->
+      <section id="etat" class="etat" aria-live="polite"></section>
+      <p id="info-notifications" class="aide" hidden></p>
+      <p id="annonce-bilan" class="etat-ligne ok" hidden>
+        <strong>Point de la semaine</strong> — le bilan de Bilan est prêt.
+        <button class="lien-bouton" data-aller="historique">Le voir dans l'onglet Historique</button>
+      </p>
+
+      <div class="grille">
+        <!-- Post du jour -->
+        <section class="carte colonne-post">
+          <div class="carte-entete">
+            <h2>Post LinkedIn du jour</h2>
+            <span id="badge-post" class="badge"></span>
+          </div>
+          <p id="sujet" class="sujet"></p>
+          <div class="post-corps">
+            <textarea id="texte-post" rows="18" readonly spellcheck="true"></textarea>
+            <!-- Image d'accroche de Trait : envoyée à Buffer avec le texte au clic « Valider » -->
+            <figure id="image-post" class="image-post" hidden>
+              <a id="lien-image" target="_blank" rel="noopener"><img id="apercu-image" alt="Image d'accroche du jour (agent Trait)"></a>
+              <figcaption>
+                <label><input type="checkbox" id="joindre-image" checked> Joindre au post</label>
+                <a id="telecharger-image" download>Télécharger</a>
+              </figcaption>
+              <p id="alerte-image" class="aide" hidden></p>
+            </figure>
+          </div>
+          <p class="compteur"><span id="compteur">0</span> / 3000 caractères</p>
+
+          <details class="media">
+            <summary>Remplacer l'image par une vidéo ou une autre image</summary>
+            <p class="aide">Buffer n'accepte pas l'envoi direct de fichier : le média doit d'abord être sur une URL publique directe (par exemple Cloudinary, à configurer dans l'onglet Paramètres).</p>
+            <div id="zone-cloudinary" hidden>
+              <label for="fichier-media">Envoyer un fichier vers Cloudinary</label>
+              <input id="fichier-media" type="file" accept="video/*,image/*">
+              <p id="etat-upload" class="aide"></p>
+            </div>
+            <label for="url-media">URL publique du média</label>
+            <input id="url-media" type="url" placeholder="https://res.cloudinary.com/…/video.mp4">
+            <div class="choix-type">
+              <label><input type="radio" name="type-media" value="video" checked> Vidéo</label>
+              <label><input type="radio" name="type-media" value="image"> Image</label>
+            </div>
+          </details>
+
+          <div class="actions">
+            <button id="bouton-modifier" class="bouton">Modifier</button>
+            <button id="bouton-valider" class="bouton principal">Valider</button>
+          </div>
+          <p class="aide">« Valider » programme le post dans Buffer pour <strong>12h30 (heure du Bénin)</strong>. Rien n'est publié sans ce clic. L'envoi passe par GitHub Actions : compte 30 s à 2 min avant la confirmation.</p>
+          <p id="retour-validation" class="retour" hidden></p>
+
+          <div id="lame" class="lame"></div>
+        </section>
+
+        <!-- Prospects du jour -->
+        <section class="carte colonne-prospects">
+          <div class="carte-entete">
+            <h2>Prospects du jour</h2>
+            <span id="badge-prospects" class="badge"></span>
+          </div>
+          <p class="aide">Copie le message, ouvre le profil, envoie-le toi-même, puis coche « Contacté ». Tous les prospects restent ensuite dans l'onglet <button class="lien-bouton" data-aller="prospects">Prospects</button>.</p>
+          <div id="prospects"></div>
+        </section>
+      </div>
+
+      <!-- Commentaires LinkedIn du jour (Comen) -->
+      <section class="carte">
+        <div class="carte-entete">
+          <h2>Commentaires LinkedIn du jour</h2>
+          <span id="badge-comen" class="badge"></span>
+        </div>
+        <p class="aide">Ouvre le post, colle le commentaire, publie-le toi-même, puis coche « Posté ». Rien n'est publié automatiquement (LinkedIn l'interdit).</p>
+        <div id="comen"></div>
+
+        <details id="zone-comen-manuel" class="media">
+          <summary>Commenter un autre post (geste de secours)</summary>
+          <p class="aide">Tu as vu un post intéressant ? Colle son lien et son texte : Comen écrit le commentaire (30 s à 2 min, le temps que GitHub Actions démarre).</p>
+          <form id="form-comen" class="form-comen">
+            <label for="comen-lien">Lien du post LinkedIn</label>
+            <input id="comen-lien" type="url" placeholder="https://www.linkedin.com/posts/…">
+            <label for="comen-texte">Texte du post (recommandé : LinkedIn bloque souvent la lecture automatique)</label>
+            <textarea id="comen-texte" rows="6" placeholder="Ouvre le post, sélectionne son texte, copie, colle ici."></textarea>
+            <div class="actions"><button type="submit" class="bouton principal">Écrire le commentaire</button></div>
+            <p id="comen-retour" class="retour" hidden></p>
+          </form>
+          <div id="comen-manuels"></div>
+        </details>
+      </section>
+
+      <!-- Veille -->
+      <section class="carte">
+        <details>
+          <summary><h2 class="inline">Veille du jour (Vigie)</h2></summary>
+          <div id="veille"></div>
+        </details>
+      </section>
+    </section>
+
+    <!-- ===================== ONGLET PROSPECTS (mini-CRM) ===================== -->
+    <section id="onglet-prospects" class="panneau" role="tabpanel" hidden>
+      <section class="carte">
+        <div class="carte-entete">
+          <h2>Tous mes prospects</h2>
+          <span id="compte-crm" class="badge"></span>
+        </div>
+        <p class="aide">Chaque prospect trouvé par Scout reste ici, avec sa date de découverte. Rien ne disparaît tout seul : seul le bouton « Supprimer » retire un prospect.
+          Pour chacun : choisis où tu en es dans « Où j'en suis », et note ce qu'il t'a répondu. Tout s'enregistre automatiquement dans le dépôt GitHub (indicateur en bas de l'écran, environ 1 minute).</p>
+        <div class="crm-outils">
+          <input id="crm-recherche" type="search" placeholder="Rechercher un nom, un secteur, une ville…" aria-label="Rechercher un prospect">
+        </div>
+        <div id="crm-filtres" class="filtres" role="group" aria-label="Filtrer par statut"></div>
+        <p id="crm-info-brevo" class="aide" hidden></p>
+      </section>
+      <div id="crm-liste"></div>
+    </section>
+
+    <!-- ===================== ONGLET HISTORIQUE ===================== -->
+    <section id="onglet-historique" class="panneau" role="tabpanel" hidden>
+      <section id="section-bilan" class="carte">
+        <h2>Point de la semaine (Bilan)</h2>
+        <div id="bilan"></div>
+      </section>
+      <section class="carte">
+        <h2>Jours précédents</h2>
+        <p class="aide">Le post préparé chaque jour, et s'il a été validé, ce qui a été programmé dans Buffer.</p>
+        <div id="historique-jours"><p class="vide">Chargement…</p></div>
+      </section>
+    </section>
+
+    <!-- ===================== ONGLET PARAMÈTRES ===================== -->
+    <section id="onglet-parametres" class="panneau" role="tabpanel" hidden>
+      <section class="carte parametres">
+        <div class="carte-entete">
+          <h2>Relances par e-mail (Brevo)</h2>
+          <span id="badge-brevo" class="badge"></span>
+        </div>
+        <p class="aide">Brevo sert à envoyer les e-mails de relance depuis l'onglet Prospects, et l'e-mail du matin. Tant que ce n'est pas configuré, ces e-mails sont simplement désactivés : tout le reste fonctionne.</p>
+        <form id="form-brevo" autocomplete="off">
+          <label for="brevo-expediteur">Adresse e-mail d'expéditeur</label>
+          <input id="brevo-expediteur" type="email" placeholder="contact@ton-domaine.com">
+          <p class="aide">Elle doit être validée dans Brevo (menu Expéditeurs, domaines et IP dédiées → Expéditeurs).</p>
+
+          <label for="brevo-nom">Nom affiché (facultatif)</label>
+          <input id="brevo-nom" type="text" placeholder="Ex : ton prénom et ton nom" maxlength="80">
+
+          <label for="brevo-alerte">Adresse qui reçoit l'e-mail du matin (facultatif)</label>
+          <input id="brevo-alerte" type="email" placeholder="Vide = l'adresse d'expéditeur">
+          <p class="aide">Chaque matin, en plus de la notification sur le téléphone, un e-mail « Le travail du jour est prêt » avec le lien du tableau de bord part vers cette adresse (secours si la notification n'arrive pas).</p>
+
+          <p class="etiquette">Clé API Brevo</p>
+          <p id="brevo-cle-actuelle" class="aide"></p>
+          <p class="aide">La clé est un <strong>secret GitHub</strong>, jamais saisi ici : Brevo → SMTP &amp; API → Clés API → Générer, puis GitHub → dépôt cellule-structure → Settings → Secrets and variables → Actions → New repository secret → nom <code>BREVO_API_KEY</code>.</p>
+
+          <div class="actions">
+            <button type="submit" class="bouton principal">Enregistrer</button>
+          </div>
+          <p id="brevo-retour" class="retour" hidden></p>
+        </form>
+      </section>
+
+      <section class="carte parametres">
+        <h2>Envoi de vidéo (Cloudinary, facultatif)</h2>
+        <p class="aide">Pour envoyer une vidéo depuis le tableau de bord : nom du « cloud » Cloudinary et un preset d'envoi <strong>non signé</strong> (Cloudinary → Settings → Upload → Upload presets). Vide = désactivé ; tu peux toujours coller l'URL publique d'une vidéo.</p>
+        <form id="form-cloudinary" autocomplete="off">
+          <label for="cloudinary-cloud">Nom du cloud</label>
+          <input id="cloudinary-cloud" type="text" maxlength="60">
+          <label for="cloudinary-preset">Preset non signé</label>
+          <input id="cloudinary-preset" type="text" maxlength="60">
+          <div class="actions"><button type="submit" class="bouton principal">Enregistrer</button></div>
+          <p id="cloudinary-retour" class="retour" hidden></p>
+        </form>
+      </section>
+
+      <section class="carte">
+        <h2>Accès et sécurité</h2>
+        <p class="aide">Jeton GitHub de cet appareil : <code id="jeton-actuel">—</code>. Il ne sert qu'à lire le dépôt privé et à lancer ses workflows ; il ne peut ni lire les secrets ni modifier le code. En cas de perte du téléphone : GitHub → Settings → Developer settings → Fine-grained tokens → supprime-le (effet immédiat).</p>
+        <p class="aide">Secrets GitHub utilisés par les workflows :</p>
+        <ul id="etat-secrets" class="aide"></ul>
+      </section>
+
+      <section class="carte">
+        <h2>LinkedIn et WhatsApp</h2>
+        <p class="aide">Pas d'envoi automatique : LinkedIn interdit l'automatisation des messages, et WhatsApp n'a pas d'API gratuite adaptée. Utilise « Copier le message » sur chaque prospect et envoie-le toi-même.</p>
+      </section>
+    </section>
+
+    <footer class="pied">Généré le <span id="genere-le">—</span> · moteur <span id="modele">—</span></footer>
+    <!-- Enregistrement des clics sur GitHub (toucher pour masquer un message) -->
+    <p id="indicateur" class="indicateur" role="status" aria-live="polite" hidden></p>
+  </div>
+</body>
+</html>
