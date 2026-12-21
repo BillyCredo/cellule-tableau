@@ -22,6 +22,7 @@
   <script src="config.js" defer></script>
   <script src="github.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="posts.js" defer></script>
   <script src="crm.js" defer></script>
   <script src="comen.js" defer></script>
   <script src="historique.js" defer></script>
@@ -84,54 +85,17 @@
         <button class="lien-bouton" data-aller="historique">Le voir dans l'onglet Historique</button>
       </p>
 
-      <div class="grille">
-        <!-- Post du jour -->
-        <section class="carte colonne-post">
-          <div class="carte-entete">
-            <h2>Post LinkedIn du jour</h2>
-            <span id="badge-post" class="badge"></span>
-          </div>
-          <p id="sujet" class="sujet"></p>
-          <div class="post-corps">
-            <textarea id="texte-post" rows="18" readonly spellcheck="true"></textarea>
-            <!-- Image d'accroche de Trait : envoyée à Buffer avec le texte au clic « Valider » -->
-            <figure id="image-post" class="image-post" hidden>
-              <a id="lien-image" target="_blank" rel="noopener"><img id="apercu-image" alt="Image d'accroche du jour (agent Trait)"></a>
-              <figcaption>
-                <label><input type="checkbox" id="joindre-image" checked> Joindre au post</label>
-                <a id="telecharger-image" download>Télécharger</a>
-              </figcaption>
-              <p id="alerte-image" class="aide" hidden></p>
-            </figure>
-          </div>
-          <p class="compteur"><span id="compteur">0</span> / 3000 caractères</p>
+      <!-- Posts de la semaine, préparés en avance le samedi (lundi, mardi, jeudi, samedi) : dashboard/posts.js -->
+      <section class="carte" id="section-posts">
+        <div class="carte-entete">
+          <h2>Posts en attente de validation</h2>
+          <span id="badge-posts" class="badge"></span>
+        </div>
+        <p class="aide">Les posts de la semaine sont écrits <strong>d'un coup le samedi</strong> pour la semaine suivante (lundi Diagnostic, mardi Preuve / Histoire, jeudi Angle contre-intuitif, samedi Cadre / Système). « Valider » programme chacun dans Buffer pour <strong>sa date prévue, à 12h30 (heure du Bénin)</strong>, même si tu valides les quatre le même jour. Rien n'est publié sans ce clic. Un post non validé reste ici, même date dépassée.</p>
+        <div id="posts-attente"></div>
+      </section>
 
-          <details class="media">
-            <summary>Remplacer l'image par une vidéo ou une autre image</summary>
-            <p class="aide">Buffer n'accepte pas l'envoi direct de fichier : le média doit d'abord être sur une URL publique directe (par exemple Cloudinary, à configurer dans l'onglet Paramètres).</p>
-            <div id="zone-cloudinary" hidden>
-              <label for="fichier-media">Envoyer un fichier vers Cloudinary</label>
-              <input id="fichier-media" type="file" accept="video/*,image/*">
-              <p id="etat-upload" class="aide"></p>
-            </div>
-            <label for="url-media">URL publique du média</label>
-            <input id="url-media" type="url" placeholder="https://res.cloudinary.com/…/video.mp4">
-            <div class="choix-type">
-              <label><input type="radio" name="type-media" value="video" checked> Vidéo</label>
-              <label><input type="radio" name="type-media" value="image"> Image</label>
-            </div>
-          </details>
-
-          <div class="actions">
-            <button id="bouton-modifier" class="bouton">Modifier</button>
-            <button id="bouton-valider" class="bouton principal">Valider</button>
-          </div>
-          <p class="aide">« Valider » programme le post dans Buffer pour <strong>12h30 (heure du Bénin)</strong>. Rien n'est publié sans ce clic. L'envoi passe par GitHub Actions : compte 30 s à 2 min avant la confirmation.</p>
-          <p id="retour-validation" class="retour" hidden></p>
-
-          <div id="lame" class="lame"></div>
-        </section>
-
+      <div class="grille grille-seule">
         <!-- Prospects du jour -->
         <section class="carte colonne-prospects">
           <div class="carte-entete">

@@ -7,8 +7,8 @@
 // Tous les chemins sont RELATIFS : le site vit dans un sous-dossier de billycredo.github.io.
 // =============================================================================
 
-const CACHE = "cellule-v7";
-const COQUILLE = ["./", "index.html", "style.css", "config.js", "github.js", "app.js", "crm.js", "comen.js", "historique.js", "parametres.js", "manifest.webmanifest", "icone-192.png"];
+const CACHE = "cellule-v8";
+const COQUILLE = ["./", "index.html", "style.css", "config.js", "github.js", "app.js", "posts.js","crm.js", "comen.js", "historique.js", "parametres.js", "manifest.webmanifest", "icone-192.png"];
 const PORTEE = new URL("./", self.location).href; // https://billycredo.github.io/cellule-tableau/
 
 self.addEventListener("install", (e) => {

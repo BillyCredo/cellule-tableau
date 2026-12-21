@@ -113,6 +113,7 @@ async function charger() {
 function appliquerTableau(t) {
   etat = {
     jour: t.jour || null,
+    posts_attente: t.posts_attente || [], // posts préparés en avance (dashboard/posts.js)
     bilan: t.bilan || null,
     journal: t.journal || { posts: [], contactes: {} },
     config: t.config || {},
@@ -302,7 +303,7 @@ function afficherTout() {
     : jour.modele;
   $("modele").textContent = jour.simulation ? "SIMULATION" : modeles || "—";
   afficherEtat();
-  afficherPost();
+  afficherPostsAttente();
   afficherProspects();
   afficherAVerifier();
   afficherComen();
@@ -349,209 +350,7 @@ function afficherEtat() {
   zone.append(...lignes);
 }
 
-// --- Post du jour --------------------------------------------------------------
-
-const cleBrouillon = () => `cellule-brouillon-${etat.jour?.date}`;
-
-function postValideDuJour() {
-  return (etat.journal?.posts || []).find((p) => p.date_jour === etat.jour?.date);
-}
-
-function afficherPost() {
-  const jour = etat.jour || {};
-  const zone = $("texte-post");
-  const brouillon = stockageLocal.lire(cleBrouillon());
-  zone.value = brouillon ?? jour.post?.texte ?? "";
-  const ligne = jour.ligne_editoriale;
-  zone.placeholder = jour.post
-    ? ""
-    : ligne && !ligne.publier
-      ? `Pas de post le ${ligne.jour_semaine} : la grille éditoriale publie le lundi (Diagnostic), le mardi (Preuve / Histoire), le jeudi (Angle contre-intuitif) et le samedi (Cadre / Système).`
-      : "Pas de post aujourd'hui (voir l'état ci-dessus).";
-  majCompteur();
-
-  // Type du jour (grille éditoriale) + angle d'Écho
-  const typeJour = ligne?.type ? `${ligne.jour_semaine.charAt(0).toUpperCase()}${ligne.jour_semaine.slice(1)} · ${ligne.libelle}` : "";
-  $("sujet").textContent = [typeJour, jour.sujet ? `Angle : ${jour.sujet.angle}` : ""].filter(Boolean).join(" — ");
-
-  const badge = $("badge-post");
-  const valide = postValideDuJour();
-  if (valide) {
-    badge.className = "badge ok";
-    badge.textContent = `Programmé — ${new Date(valide.programme_pour).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}`;
-  } else if (jour.post && !jour.post.relu_par_lame) {
-    badge.className = "badge alerte";
-    badge.textContent = "Non relu par Lame";
-  } else if (jour.post) {
-    badge.className = "badge";
-    badge.textContent = brouillon ? "Modifié par toi" : `Relu par Lame${jour.lame?.note_post != null ? ` · ${jour.lame.note_post}/10` : ""}`;
-  } else {
-    badge.textContent = "";
-  }
-
-  $("bouton-valider").disabled = !zone.value.trim();
-  $("bouton-modifier").disabled = !jour.post;
-
-  // Remarques de Lame
-  const lame = $("lame");
-  lame.replaceChildren();
-  const alertes = jour.lame?.alertes_exactitude || [];
-  if (alertes.length) {
-    lame.append(el("details", {}, el("summary", {}, `Alertes de Lame (${alertes.length})`), el("ul", {}, alertes.map((a) => el("li", {}, a)))));
-  }
-
-  afficherImagePost();
-
-  // Envoi de média vers Cloudinary si configuré (onglet Paramètres)
-  $("zone-cloudinary").hidden = !etat.parametres?.cloudinary;
-}
-
-// --- Image d'accroche (agent Trait) ---------------------------------------------
-// Rangée dans le dépôt PRIVÉ (data/images/trait/) : affichée ici grâce au jeton. Au clic
-// « Valider », le workflow la copie dans le dépôt public pour que Buffer puisse la télécharger.
-
-let urlApercuImage = null;
-
-async function afficherImagePost() {
-  const img = etat.jour?.image;
-  const figure = $("image-post");
-  const alerte = $("alerte-image");
-  figure.hidden = !img?.chemin;
-  if (!img?.chemin) return;
-  const joindre = $("joindre-image");
-  if (img.format !== "png") {
-    // Conversion PNG ratée pendant le run : LinkedIn n'accepte pas le SVG.
-    joindre.checked = false;
-    joindre.disabled = true;
-    alerte.textContent = "Image restée en SVG (conversion PNG ratée, voir l'état) : elle ne sera pas jointe au post.";
-    alerte.hidden = false;
-  } else {
-    joindre.disabled = false;
-    alerte.hidden = true;
-  }
-  figure.classList.toggle("desactivee", !joindre.checked);
-  const blob = await lireFichierBinaire(img.chemin).catch(() => null);
-  if (!blob) {
-    alerte.textContent = `Image introuvable dans le dépôt (${img.chemin}).`;
-    alerte.hidden = false;
-    return;
-  }
-  if (urlApercuImage) URL.revokeObjectURL(urlApercuImage);
-  urlApercuImage = URL.createObjectURL(blob);
-  $("apercu-image").src = urlApercuImage;
-  $("lien-image").href = urlApercuImage;
-  $("telecharger-image").href = urlApercuImage;
-  $("telecharger-image").download = `cellule-${etat.jour.date}.${img.format}`;
-}
-
-$("joindre-image").addEventListener("change", () => $("image-post").classList.toggle("desactivee", !$("joindre-image").checked));
-
-function majCompteur() {
-  const n = $("texte-post").value.length;
-  $("compteur").textContent = n;
-  $("compteur").parentElement.classList.toggle("trop", n > 3000);
-}
-
-$("texte-post").addEventListener("input", () => {
-  stockageLocal.ecrire(cleBrouillon(), $("texte-post").value);
-  majCompteur();
-  $("bouton-valider").disabled = !$("texte-post").value.trim();
-});
-
-$("bouton-modifier").addEventListener("click", () => {
-  const zone = $("texte-post");
-  const enEdition = zone.readOnly;
-  zone.readOnly = !enEdition;
-  zone.classList.toggle("edition", enEdition);
-  $("bouton-modifier").textContent = enEdition ? "Terminer" : "Modifier";
-  if (enEdition) zone.focus();
-  else afficherPost();
-});
-
-$("bouton-valider").addEventListener("click", () => valider(false));
-
-/**
- * « Valider » : déclenche le workflow GitHub qui envoie le post à Buffer (programmé à 12h30,
- * heure du Bénin). Rien n'est publié sans ce clic. Compter 30 s à 2 min (démarrage du run).
- */
-async function valider(forcer) {
-  const texte = $("texte-post").value.trim();
-  // Média : celui saisi à la main (vidéo ou autre image) passe avant l'image de Trait.
-  // LinkedIn n'accepte qu'un type de média par post.
-  const urlManuelle = $("url-media").value.trim();
-  const imageTrait = $("joindre-image").checked && etat.jour?.image?.format === "png";
-  const typeMedia = urlManuelle ? document.querySelector('input[name="type-media"]:checked').value : "image";
-  const quoi = urlManuelle ? `${typeMedia === "video" ? "la vidéo" : "l'image"} : ${urlManuelle}` : imageTrait ? "l'image d'accroche du jour" : "";
-
-  if (!forcer && !confirm(`Envoyer ce post à Buffer pour publication à 12h30 (heure du Bénin) ?${quoi ? `\n\nAvec ${quoi}.` : "\n\nSans image."}`)) return;
-
-  const bouton = $("bouton-valider");
-  bouton.disabled = true;
-  montrerRetour("attente", "Envoi à Buffer… (GitHub Actions démarre : 30 s à 2 min)");
-
-  let reponse;
-  try {
-    reponse = await executerDemande([{
-      type: "valider",
-      texte,
-      date_jour: etat.jour?.date || dateBenin(),
-      joindre_image: !urlManuelle && imageTrait,
-      media_url: urlManuelle || undefined,
-      media_type: urlManuelle ? typeMedia : undefined,
-      forcer,
-    }], { surEtape: (e) => montrerRetour("attente", `Envoi à Buffer… (workflow GitHub ${e})`) });
-  } catch (e) {
-    bouton.disabled = false;
-    return montrerRetour("erreur", `Rien n'a été envoyé : ${e.message}`);
-  }
-  bouton.disabled = false;
-  const r = reponse.resultat.actions?.[0] || reponse.resultat;
-
-  if (r.ok && r.post) {
-    const quand = new Date(r.post.programme_pour).toLocaleString("fr-FR", { dateStyle: "full", timeStyle: "short" });
-    montrerRetour("ok", `✓ Post programmé dans Buffer pour le ${quand}.`);
-    stockageLocal.retirer(cleBrouillon());
-    etat.journal = etat.journal || { posts: [], contactes: {} };
-    if (!etat.journal.posts.some((p) => p.buffer_post_id === r.post.buffer_post_id)) etat.journal.posts.push(r.post);
-    afficherPost();
-    return;
-  }
-  if (r.deja_valide) {
-    if (confirm("Un post a déjà été envoyé à Buffer aujourd'hui. En envoyer un second quand même ?")) return valider(true);
-    montrerRetour("ok", "Le post du jour était déjà programmé. Rien n'a été renvoyé.");
-    return;
-  }
-  montrerRetour(reponse.resultat.delai ? "attente" : "erreur", r.erreur || "Erreur inconnue.");
-}
-
-function montrerRetour(type, message) {
-  const p = $("retour-validation");
-  p.className = `retour ${type}`;
-  p.textContent = message;
-  p.hidden = false;
-}
-
-// Envoi direct vers Cloudinary (preset « unsigned ») → URL publique pour Buffer.
-$("fichier-media").addEventListener("change", async (e) => {
-  const fichier = e.target.files[0];
-  const conf = etat.parametres?.cloudinary;
-  if (!fichier || !conf) return;
-  const info = $("etat-upload");
-  info.textContent = `Envoi de « ${fichier.name} » vers Cloudinary…`;
-  const donnees = new FormData();
-  donnees.append("file", fichier);
-  donnees.append("upload_preset", conf.preset);
-  try {
-    const r = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(conf.cloud)}/auto/upload`, { method: "POST", body: donnees });
-    const corps = await r.json();
-    if (!r.ok) throw new Error(corps.error?.message || `HTTP ${r.status}`);
-    $("url-media").value = corps.secure_url;
-    document.querySelector(`input[name="type-media"][value="${corps.resource_type === "image" ? "image" : "video"}"]`).checked = true;
-    info.textContent = "✓ Fichier en ligne. L'URL est prête.";
-  } catch (err) {
-    info.textContent = `✗ Échec de l'envoi Cloudinary : ${err.message}`;
-  }
-});
+// --- Posts en attente de validation : voir dashboard/posts.js (afficherPostsAttente) ---
 
 // --- Prospects -----------------------------------------------------------------
 

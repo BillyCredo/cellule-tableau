@@ -121,6 +121,17 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 }
 .badge.ok { background: var(--ok-clair); color: var(--ok); }
 .badge.alerte { background: var(--alerte-clair); color: var(--alerte); }
+.badge.erreur { background: var(--erreur-clair); color: var(--erreur); }
+
+/* Posts en attente de validation (dashboard/posts.js) : une carte par date de publication */
+#posts-attente { display: grid; gap: 16px; }
+.post-attente { border: 1px solid var(--trait); border-left: 4px solid var(--accent); border-radius: 10px; padding: 14px 16px; }
+.post-attente h3 { margin: 0; font-size: 1.05rem; }
+.post-attente.en-retard { border-left-color: var(--erreur); background: #fffafa; }
+.post-attente.programme { border-left-color: var(--ok); opacity: .85; }
+.post-attente .etat-ligne { margin: 8px 0; }
+.post-attente .etat-ligne strong { text-transform: none; }
+.grille.grille-seule { grid-template-columns: 1fr; }
 
 .media { margin-top: 12px; border-top: 1px solid var(--trait); padding-top: 10px; }
 .media summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
